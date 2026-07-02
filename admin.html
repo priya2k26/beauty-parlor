@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin — Lumière Salon</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="index.html" class="brand">
+          <span class="brand-icon">✦</span>
+          Lumière Salon
+        </a>
+        <nav class="nav">
+          <a href="index.html" class="nav-link">Services</a>
+          <a href="admin.html" class="nav-link active">Admin</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="admin-layout">
+      <div class="container">
+        <section class="admin-card">
+          <div class="panel-head">
+            <h2>Add a service</h2>
+          </div>
+          <div class="cart-items">
+            <form id="serviceForm" class="admin-form">
+              <input type="text" id="serviceName" placeholder="Service name" required />
+              <textarea id="serviceDescription" placeholder="Description" required></textarea>
+              <input type="number" id="servicePrice" placeholder="Price" min="0" required />
+              <input type="url" id="serviceImage" placeholder="Image URL" required />
+              <button class="btn btn-primary" type="submit">Save service</button>
+            </form>
+          </div>
+        </section>
+
+        <section class="admin-card">
+          <div class="panel-head">
+            <h2>Current services</h2>
+          </div>
+          <ul class="admin-list" id="serviceList"></ul>
+        </section>
+
+        <section class="admin-card">
+          <div class="panel-head">
+            <h2>Recent sales</h2>
+          </div>
+          <ul class="admin-list" id="salesList"></ul>
+        </section>
+      </div>
+    </main>
+
+    <script src="js/store.js"></script>
+    <script>
+      const serviceForm = document.getElementById('serviceForm');
+      const serviceList = document.getElementById('serviceList');
+      const salesList = document.getElementById('salesList');
+
+      function renderAdmin() {
+        const services = getServices();
+        serviceList.innerHTML = services
+          .map(
+            (service) => `
+              <li>
+                <div>
+                  <strong>${service.name}</strong><br />
+                  <small>${formatCurrency(service.price)} • ${service.description}</small>
+                </div>
+                <button class="btn btn-ghost" data-delete-id="${service.id}">Remove</button>
+              </li>
+            `
+          )
+          .join('');
+
+        const sales = getSales();
+        salesList.innerHTML = sales.length
+          ? sales
+              .slice()
+              .reverse()
+              .map(
+                (sale) => `
+                  <li>
+                    <div>
+                      <strong>${formatCurrency(sale.total)}</strong><br />
+                      <small>${new Date(sale.date).toLocaleString()}</small>
+                    </div>
+                    <span>${sale.items.length} item${sale.items.length === 1 ? '' : 's'}</span>
+                  </li>
+                `
+              )
+              .join('')
+          : '<li><span>No sales yet.</span></li>';
+      }
+
+      serviceForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const services = getServices();
+        const newService = {
+          id: generateId(),
+          name: document.getElementById('serviceName').value.trim(),
+          description: document.getElementById('serviceDescription').value.trim(),
+          price: Number(document.getElementById('servicePrice').value),
+          image: document.getElementById('serviceImage').value.trim(),
+        };
+        services.push(newService);
+        saveServices(services);
+        serviceForm.reset();
+        renderAdmin();
+      });
+
+      serviceList.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-delete-id]');
+        if (!button) return;
+        const id = button.getAttribute('data-delete-id');
+        const services = getServices().filter((service) => service.id !== id);
+        saveServices(services);
+        renderAdmin();
+      });
+
+      document.addEventListener('DOMContentLoaded', renderAdmin);
+    </script>
+  </body>
+</html>
